@@ -41,6 +41,10 @@ class Bulk_Order_Editor_Admin
     public function handle_batch_update_orders()
     {
         check_ajax_referer('bulk_order_editor_nonce', 'nonce');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(['message' => 'You are not allowed to edit orders.'], 403);
+        }
+        $_POST = wp_unslash($_POST);
 
         $order_ids = isset($_POST['order_ids']) ? array_map('intval', explode(',', $_POST['order_ids'])) : [];
         $batch_size = 10; // Process 10 orders at a time
@@ -78,9 +82,20 @@ class Bulk_Order_Editor_Admin
         $current_user_name = $current_user->display_name ? $current_user->display_name : $current_user->user_login;
 
         try {
+            // Check the input before changing anything: order notes are saved
+            // as soon as they are added.
+            if (!empty($data['customer_id']) && !get_userdata(intval($data['customer_id']))) {
+                throw new Exception(sprintf('There is no user with ID %d', intval($data['customer_id'])));
+            }
+
             // Process order status
             if (!empty($data['order_status'])) {
-                $new_status = sanitize_text_field($data['order_status']);
+                // The form sends the status keys WooCommerce lists, with the wc- prefix.
+                $new_status = sanitize_key($data['order_status']);
+                $new_status = 'wc-' === substr($new_status, 0, 3) ? substr($new_status, 3) : $new_status;
+                if (!array_key_exists('wc-' . $new_status, wc_get_order_statuses())) {
+                    throw new Exception(sprintf('Unknown order status "%s"', $new_status));
+                }
                 if ($order->get_status() !== $new_status) {
                     $previous_status = $order->get_status();
                     $order->set_status($new_status);
@@ -158,11 +173,14 @@ class Bulk_Order_Editor_Admin
 
             // Process order date
             if (!empty($data['order_datetime'])) {
-                $new_datetime = new WC_DateTime($data['order_datetime']);
+                // The date field holds the shop's local time; WooCommerce reads a
+                // date string without a time zone as local time.
                 $current_datetime = $order->get_date_created();
-                if ($current_datetime->getTimestamp() !== $new_datetime->getTimestamp()) {
-                    $order->set_date_created($new_datetime);
-                    $note = sprintf('Order date changed from %s to %s by %s', $current_datetime->format('Y-m-d H:i:s'), $new_datetime->format('Y-m-d H:i:s'), $current_user_name);
+                $previous = $current_datetime ? $current_datetime->date('Y-m-d H:i:s') : '';
+                $order->set_date_created(sanitize_text_field(str_replace('T', ' ', $data['order_datetime'])));
+                $new_datetime = $order->get_date_created();
+                if (!$current_datetime || $current_datetime->getTimestamp() !== $new_datetime->getTimestamp()) {
+                    $note = sprintf('Order date changed from %s to %s by %s', $previous, $new_datetime->date('Y-m-d H:i:s'), $current_user_name);
                     $order->add_order_note($note);
                     $log_entries[] = sprintf('Order #%d: %s', $order_id, $note);
                 }
@@ -218,8 +236,8 @@ class Bulk_Order_Editor_Admin
                     $current_user_name,
                     $current_shipping_method,
                     $new_shipping_method_title,
-                    wc_price($current_shipping_price),
-                    wc_price($new_shipping_price)
+                    wc_format_decimal($current_shipping_price, wc_get_price_decimals()),
+                    wc_format_decimal($new_shipping_price, wc_get_price_decimals())
                 );
                 $order->add_order_note($note);
                 $log_entries[] = sprintf('Order #%d: %s', $order->get_id(), $note);
@@ -248,9 +266,13 @@ class Bulk_Order_Editor_Admin
     public function handle_update_single_order_ajax()
     {
         check_ajax_referer('bulk_order_editor_nonce', 'nonce');
+        if (!current_user_can('edit_shop_orders')) {
+            wp_send_json_error(['message' => 'You are not allowed to edit orders.'], 403);
+        }
 
         if (isset($_POST['order_id'])) {
-            $result = $this->process_single_order($_POST['order_id'], $_POST);
+            $data = wp_unslash($_POST);
+            $result = $this->process_single_order(absint($data['order_id']), $data);
             if (isset($result['error'])) {
                 wp_send_json_error(['message' => $result['error']]);
             } else {

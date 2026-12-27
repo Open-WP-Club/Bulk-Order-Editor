@@ -3,9 +3,9 @@
 /**
  * Plugin Name: Bulk Order Editor
  * Tested up to: 7.1.4
- * Plugin URI: https://github.com/MrGKanev/Bulk-Order-Editor/
+ * Plugin URI: https://github.com/Open-WP-Club/Bulk-Order-Editor/
  * Description: Bulk Order Editor is a simple plugin that allows you to change the status of multiple WooCommerce orders at once.
- * Version: 0.0.6
+ * Version: 0.0.7
  * Author: Gabriel Kanev
  * Author URI: https://gkanev.com
  * License: GPL-2.0 License
@@ -17,13 +17,6 @@
  */
 
 defined('ABSPATH') || exit;
-
-// Check if WooCommerce is active
-if (!in_array('woocommerce/woocommerce.php', apply_filters('active_plugins', get_option('active_plugins')))) {
-    require_once plugin_dir_path(__FILE__) . 'includes/class-woocommerce-dependency.php';
-    new Bulk_Order_Editor_WooCommerce_Dependency(__FILE__);
-    return;
-}
 
 define('BULK_ORDER_EDITOR_PLUGIN_FILE', __FILE__);
 define('BULK_ORDER_EDITOR_PLUGIN_DIR', plugin_dir_path(__FILE__));
@@ -37,13 +30,20 @@ add_action('before_woocommerce_init', function () {
 
 require_once BULK_ORDER_EDITOR_PLUGIN_DIR . 'includes/class-bulk-order-editor-main.php';
 
+// WooCommerce may load after this plugin, and on multisite it can be network
+// activated, which the site's active_plugins option does not list.
 function run_bulk_order_editor()
 {
+    if (!class_exists('WooCommerce')) {
+        require_once BULK_ORDER_EDITOR_PLUGIN_DIR . 'includes/class-woocommerce-dependency.php';
+        new Bulk_Order_Editor_WooCommerce_Dependency(BULK_ORDER_EDITOR_PLUGIN_FILE);
+        return;
+    }
     $plugin = new Bulk_Order_Editor_Main();
     $plugin->run();
 }
 
-run_bulk_order_editor();
+add_action('plugins_loaded', 'run_bulk_order_editor');
 
 // Activation hook
 register_activation_hook(__FILE__, 'bulk_order_editor_activate');
@@ -74,7 +74,7 @@ add_filter('plugin_action_links_' . plugin_basename(__FILE__), 'bulk_order_edito
 
 function bulk_order_editor_settings_link($links)
 {
-    $settings_link = '<a href="admin.php?page=bulk-order-editor">Settings</a>';
+    $settings_link = '<a href="' . esc_url(admin_url('admin.php?page=bulk-order-editor')) . '">Settings</a>';
     array_unshift($links, $settings_link);
     return $links;
 }

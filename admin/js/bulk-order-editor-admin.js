@@ -36,11 +36,11 @@ jQuery(document).ready(function($) {
                 if (response.success) {
                     updateLog(response.data.log_entries);
                 } else {
-                    $('#log-list').append('<li class="error">Error processing order #' + orderId + ': ' + response.data.message + '</li>');
+                    $('<li class="error">').text('Error processing order #' + orderId + ': ' + response.data.message).appendTo('#log-list');
                 }
             },
             error: function(jqXHR, textStatus, errorThrown) {
-                $('#log-list').append('<li class="error">Error processing order #' + orderId + ': ' + textStatus + ' - ' + errorThrown + '</li>');
+                $('<li class="error">').text('Error processing order #' + orderId + ': ' + textStatus + ' - ' + errorThrown).appendTo('#log-list');
             },
             complete: function() {
                 processed++;
@@ -58,10 +58,10 @@ jQuery(document).ready(function($) {
     function updateLog(logEntries) {
         if (Array.isArray(logEntries)) {
             logEntries.forEach(function(entry) {
-                $('#log-list').append('<li>' + entry + '</li>');
+                $('<li>').text(entry).appendTo('#log-list');
             });
         } else if (typeof logEntries === 'string') {
-            $('#log-list').append('<li>' + logEntries + '</li>');
+            $('<li>').text(logEntries).appendTo('#log-list');
         }
         var logList = document.getElementById('log-list');
         logList.scrollTop = logList.scrollHeight;
@@ -97,7 +97,8 @@ jQuery(document).ready(function($) {
     });
 
     function clearFormFields() {
-        $('#order_status, #order_total, #promo_code, #customer_id, #customer_note, #note_type, #order_datetime, #shipping_method, #tracking_number').val('');
+        $('#order_status, #order_total, #promo_code, #customer_id, #customer_note, #order_datetime, #shipping_method, #shipping_price, #tracking_number').val('');
+        $('#note_type').val('private');
         updateLog('Form fields cleared');
     }
 
