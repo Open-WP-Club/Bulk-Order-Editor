@@ -44,8 +44,8 @@ The Bulk Order Editor plugin is a powerful tool for WooCommerce store administra
 
 ## Requirements
 
-- WordPress 6.4 or higher
-- PHP 7.4 or higher
+- WordPress 6.8 or higher
+- PHP 8.2 or higher
 - WooCommerce 6.0 or higher
 
 <!-- OPENWPCLUB_SPONSORS_START -->
