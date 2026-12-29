@@ -5,7 +5,7 @@
  * Tested up to: 7.1.4
  * Plugin URI: https://github.com/Open-WP-Club/Bulk-Order-Editor/
  * Description: Bulk Order Editor is a simple plugin that allows you to change the status of multiple WooCommerce orders at once.
- * Version: 0.0.7
+ * Version: 0.0.8
  * Author: Gabriel Kanev
  * Author URI: https://gkanev.com
  * License: GPL-2.0 License
