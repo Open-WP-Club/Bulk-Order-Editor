@@ -5,14 +5,14 @@ class Bulk_Order_Editor_Admin {
 		if ( 'woocommerce_page_bulk-order-editor' !== $hook ) {
 			return;
 		}
-		wp_enqueue_style( 'bulk-order-editor', plugin_dir_url( BULK_ORDER_EDITOR_PLUGIN_FILE ) . 'admin/css/bulk-order-editor-admin.css', array(), '1.0.0', 'all' );
+		wp_enqueue_style( 'bulk-order-editor', plugin_dir_url( BULK_ORDER_EDITOR_PLUGIN_FILE ) . 'admin/css/bulk-order-editor-admin.css', array(), BULK_ORDER_EDITOR_VERSION, 'all' );
 	}
 
 	public function enqueue_scripts( $hook ) {
 		if ( 'woocommerce_page_bulk-order-editor' !== $hook ) {
 			return;
 		}
-		wp_enqueue_script( 'bulk-order-editor', plugin_dir_url( BULK_ORDER_EDITOR_PLUGIN_FILE ) . 'admin/js/bulk-order-editor-admin.js', array( 'jquery' ), '1.0.0', false );
+		wp_enqueue_script( 'bulk-order-editor', plugin_dir_url( BULK_ORDER_EDITOR_PLUGIN_FILE ) . 'admin/js/bulk-order-editor-admin.js', array( 'jquery' ), BULK_ORDER_EDITOR_VERSION, false );
 		wp_localize_script(
 			'bulk-order-editor',
 			'bulkOrderEditor',
