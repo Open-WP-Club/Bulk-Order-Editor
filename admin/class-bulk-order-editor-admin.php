@@ -45,7 +45,7 @@ class Bulk_Order_Editor_Admin {
 		}
 		$_POST = wp_unslash( $_POST );
 
-		$order_ids  = isset( $_POST['order_ids'] ) ? array_map( 'intval', explode( ',', $_POST['order_ids'] ) ) : [];
+		$order_ids  = isset( $_POST['order_ids'] ) ? array_map( 'intval', explode( ',', sanitize_text_field( wp_unslash( $_POST['order_ids'] ) ) ) ) : [];
 		$batch_size = 10; // Process 10 orders at a time
 		$processed  = isset( $_POST['processed'] ) ? intval( $_POST['processed'] ) : 0;
 
