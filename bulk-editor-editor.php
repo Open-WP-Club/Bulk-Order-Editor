@@ -20,6 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
+define( 'BULK_ORDER_EDITOR_VERSION', '0.0.8' );
 define( 'BULK_ORDER_EDITOR_PLUGIN_FILE', __FILE__ );
 define( 'BULK_ORDER_EDITOR_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 
