@@ -1,0 +1,115 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to method get_id\(\) on an unknown class WC_Coupon\.$#'
+			identifier: class.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Call to method set_amount\(\) on an unknown class WC_Order_Item_Fee\.$#'
+			identifier: class.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Call to method set_method_id\(\) on an unknown class WC_Order_Item_Shipping\.$#'
+			identifier: class.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Call to method set_method_title\(\) on an unknown class WC_Order_Item_Shipping\.$#'
+			identifier: class.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Call to method set_name\(\) on an unknown class WC_Order_Item_Fee\.$#'
+			identifier: class.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Call to method set_tax_status\(\) on an unknown class WC_Order_Item_Fee\.$#'
+			identifier: class.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Call to method set_total\(\) on an unknown class WC_Order_Item_Fee\.$#'
+			identifier: class.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Call to method set_total\(\) on an unknown class WC_Order_Item_Shipping\.$#'
+			identifier: class.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Function WC not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Function wc_format_decimal not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Function wc_get_order not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Function wc_get_order_status_name not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Function wc_get_order_statuses not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Function wc_get_price_decimals not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Instantiated class WC_Coupon not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Instantiated class WC_Order_Item_Fee not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Instantiated class WC_Order_Item_Shipping not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: admin/class-bulk-order-editor-admin.php
+
+		-
+			message: '#^Function WC not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: admin/partials/bulk-order-editor-admin-display.php
+
+		-
+			message: '#^Function wc_get_order_statuses not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: admin/partials/bulk-order-editor-admin-display.php

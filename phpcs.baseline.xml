@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpcs-baseline version="3.13.6">
+<violation file="admin/class-bulk-order-editor-admin.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="429db7375a80de4ff2242636afacd2710fecca75"/>
+<violation file="admin/class-bulk-order-editor-admin.php" sniff="WordPress.Security.ValidatedSanitizedInput.InputNotSanitized" signature="d1cd484292acd21cdd6936214d76c6cae2c80b23"/>
+<violation file="admin/class-bulk-order-editor-admin.php" sniff="WordPress.Security.ValidatedSanitizedInput.MissingUnslash" signature="d1cd484292acd21cdd6936214d76c6cae2c80b23"/>
+<violation file="admin/class-bulk-order-editor-admin.php" sniff="WordPress.WP.Capabilities.Unknown" signature="1a40d2248759baaf04af702cf3d20fb92b1e0b44"/>
+<violation file="admin/class-bulk-order-editor-admin.php" sniff="WordPress.WP.Capabilities.Unknown" signature="e8c4bc4166481fdb9aad7413eadbd9ebc76096c9"/>
+<violation file="admin/partials/bulk-order-editor-admin-display.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound" signature="19923d91bb4e01d77546f200c0073c619049ae66"/>
+<violation file="admin/partials/bulk-order-editor-admin-display.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound" signature="6c7e5916d72d805b8eda2550d4bf7144bad59eab"/>
+<violation file="admin/partials/bulk-order-editor-admin-display.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound" signature="8134f606360303659dcca849ca4dde164517ab14"/>
+<violation file="admin/partials/bulk-order-editor-admin-display.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound" signature="85202e2a9f5b01cc80cb3100cb07bdae5828accf"/>
+<violation file="bulk-editor-editor.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound" signature="4d67e14bbb403b413508e409734d2a8524fbf1dd"/>
+<violation file="includes/class-bulk-order-editor-i18n.php" sniff="PEAR.NamingConventions.ValidClassName.Invalid" signature="5d1d8a6e8574242b8e715cd951863de6ebc1c8e1"/>
+<violation file="includes/class-woocommerce-dependency.php" sniff="WordPress.Files.FileName.InvalidClassFileName" signature="01d2b6b48546b765a6ebda586a7e4eb0f354b660"/>
+</phpcs-baseline>
+
