@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpcs-baseline version="3.13.6">
 <violation file="admin/class-bulk-order-editor-admin.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="429db7375a80de4ff2242636afacd2710fecca75"/>
-<violation file="admin/class-bulk-order-editor-admin.php" sniff="WordPress.Security.ValidatedSanitizedInput.InputNotSanitized" signature="d1cd484292acd21cdd6936214d76c6cae2c80b23"/>
-<violation file="admin/class-bulk-order-editor-admin.php" sniff="WordPress.Security.ValidatedSanitizedInput.MissingUnslash" signature="d1cd484292acd21cdd6936214d76c6cae2c80b23"/>
 <violation file="admin/class-bulk-order-editor-admin.php" sniff="WordPress.WP.Capabilities.Unknown" signature="1a40d2248759baaf04af702cf3d20fb92b1e0b44"/>
 <violation file="admin/class-bulk-order-editor-admin.php" sniff="WordPress.WP.Capabilities.Unknown" signature="e8c4bc4166481fdb9aad7413eadbd9ebc76096c9"/>
 <violation file="admin/partials/bulk-order-editor-admin-display.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound" signature="19923d91bb4e01d77546f200c0073c619049ae66"/>
