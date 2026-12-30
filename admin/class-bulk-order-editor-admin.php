@@ -1,285 +1,286 @@
 <?php
-class Bulk_Order_Editor_Admin
-{
-    public function enqueue_styles($hook)
-    {
-        if ('woocommerce_page_bulk-order-editor' !== $hook) {
-            return;
-        }
-        wp_enqueue_style('bulk-order-editor', plugin_dir_url(BULK_ORDER_EDITOR_PLUGIN_FILE) . 'admin/css/bulk-order-editor-admin.css', array(), '1.0.0', 'all');
-    }
+class Bulk_Order_Editor_Admin {
 
-    public function enqueue_scripts($hook)
-    {
-        if ('woocommerce_page_bulk-order-editor' !== $hook) {
-            return;
-        }
-        wp_enqueue_script('bulk-order-editor', plugin_dir_url(BULK_ORDER_EDITOR_PLUGIN_FILE) . 'admin/js/bulk-order-editor-admin.js', array('jquery'), '1.0.0', false);
-        wp_localize_script('bulk-order-editor', 'bulkOrderEditor', array(
-            'ajax_url' => admin_url('admin-ajax.php'),
-            'nonce'    => wp_create_nonce('bulk_order_editor_nonce')
-        ));
-    }
+	public function enqueue_styles( $hook ) {
+		if ( 'woocommerce_page_bulk-order-editor' !== $hook ) {
+			return;
+		}
+		wp_enqueue_style( 'bulk-order-editor', plugin_dir_url( BULK_ORDER_EDITOR_PLUGIN_FILE ) . 'admin/css/bulk-order-editor-admin.css', array(), '1.0.0', 'all' );
+	}
 
-    public function add_plugin_admin_menu()
-    {
-        add_submenu_page(
-            'woocommerce',
-            'Bulk Order Editor',
-            'Bulk Order Editor',
-            'manage_woocommerce',
-            'bulk-order-editor',
-            array($this, 'display_plugin_admin_page')
-        );
-    }
+	public function enqueue_scripts( $hook ) {
+		if ( 'woocommerce_page_bulk-order-editor' !== $hook ) {
+			return;
+		}
+		wp_enqueue_script( 'bulk-order-editor', plugin_dir_url( BULK_ORDER_EDITOR_PLUGIN_FILE ) . 'admin/js/bulk-order-editor-admin.js', array( 'jquery' ), '1.0.0', false );
+		wp_localize_script(
+			'bulk-order-editor',
+			'bulkOrderEditor',
+			array(
+				'ajax_url' => admin_url( 'admin-ajax.php' ),
+				'nonce'    => wp_create_nonce( 'bulk_order_editor_nonce' ),
+			)
+		);
+	}
 
-    public function display_plugin_admin_page()
-    {
-        require_once BULK_ORDER_EDITOR_PLUGIN_DIR . 'admin/partials/bulk-order-editor-admin-display.php';
-    }
+	public function add_plugin_admin_menu() {
+		add_submenu_page(
+			'woocommerce',
+			'Bulk Order Editor',
+			'Bulk Order Editor',
+			'manage_woocommerce',
+			'bulk-order-editor',
+			array( $this, 'display_plugin_admin_page' )
+		);
+	}
 
-    public function handle_batch_update_orders()
-    {
-        check_ajax_referer('bulk_order_editor_nonce', 'nonce');
-        if (!current_user_can('edit_shop_orders')) {
-            wp_send_json_error(['message' => 'You are not allowed to edit orders.'], 403);
-        }
-        $_POST = wp_unslash($_POST);
+	public function display_plugin_admin_page() {
+		require_once BULK_ORDER_EDITOR_PLUGIN_DIR . 'admin/partials/bulk-order-editor-admin-display.php';
+	}
 
-        $order_ids = isset($_POST['order_ids']) ? array_map('intval', explode(',', $_POST['order_ids'])) : [];
-        $batch_size = 10; // Process 10 orders at a time
-        $processed = isset($_POST['processed']) ? intval($_POST['processed']) : 0;
+	public function handle_batch_update_orders() {
+		check_ajax_referer( 'bulk_order_editor_nonce', 'nonce' );
+		if ( ! current_user_can( 'edit_shop_orders' ) ) {
+			wp_send_json_error( [ 'message' => 'You are not allowed to edit orders.' ], 403 );
+		}
+		$_POST = wp_unslash( $_POST );
 
-        $batch = array_slice($order_ids, $processed, $batch_size);
-        $results = [];
+		$order_ids  = isset( $_POST['order_ids'] ) ? array_map( 'intval', explode( ',', $_POST['order_ids'] ) ) : [];
+		$batch_size = 10; // Process 10 orders at a time
+		$processed  = isset( $_POST['processed'] ) ? intval( $_POST['processed'] ) : 0;
 
-        foreach ($batch as $order_id) {
-            $result = $this->process_single_order($order_id, $_POST);
-            $results[] = $result;
-        }
+		$batch   = array_slice( $order_ids, $processed, $batch_size );
+		$results = [];
 
-        $processed += count($batch);
-        $is_complete = $processed >= count($order_ids);
+		foreach ( $batch as $order_id ) {
+			$result    = $this->process_single_order( $order_id, $_POST );
+			$results[] = $result;
+		}
 
-        wp_send_json([
-            'success' => true,
-            'processed' => $processed,
-            'total' => count($order_ids),
-            'is_complete' => $is_complete,
-            'results' => $results
-        ]);
-    }
+		$processed  += count( $batch );
+		$is_complete = $processed >= count( $order_ids );
 
-    private function process_single_order($order_id, $data)
-    {
-        $order = wc_get_order($order_id);
-        if (!$order) {
-            return ['error' => sprintf('Order #%d not found', $order_id)];
-        }
+		wp_send_json(
+			[
+				'success'     => true,
+				'processed'   => $processed,
+				'total'       => count( $order_ids ),
+				'is_complete' => $is_complete,
+				'results'     => $results,
+			]
+		);
+	}
 
-        $log_entries = [];
-        $current_user = wp_get_current_user();
-        $current_user_name = $current_user->display_name ? $current_user->display_name : $current_user->user_login;
+	private function process_single_order( $order_id, $data ) {
+		$order = wc_get_order( $order_id );
+		if ( ! $order ) {
+			return [ 'error' => sprintf( 'Order #%d not found', $order_id ) ];
+		}
 
-        try {
-            // Check the input before changing anything: order notes are saved
-            // as soon as they are added.
-            if (!empty($data['customer_id']) && !get_userdata(intval($data['customer_id']))) {
-                throw new Exception(sprintf('There is no user with ID %d', intval($data['customer_id'])));
-            }
+		$log_entries       = [];
+		$current_user      = wp_get_current_user();
+		$current_user_name = $current_user->display_name ? $current_user->display_name : $current_user->user_login;
 
-            // Process order status
-            if (!empty($data['order_status'])) {
-                // The form sends the status keys WooCommerce lists, with the wc- prefix.
-                $new_status = sanitize_key($data['order_status']);
-                $new_status = 'wc-' === substr($new_status, 0, 3) ? substr($new_status, 3) : $new_status;
-                if (!array_key_exists('wc-' . $new_status, wc_get_order_statuses())) {
-                    throw new Exception(sprintf('Unknown order status "%s"', $new_status));
-                }
-                if ($order->get_status() !== $new_status) {
-                    $previous_status = $order->get_status();
-                    $order->set_status($new_status);
-                    $note = sprintf('Order status changed from "%s" to "%s" by %s', wc_get_order_status_name($previous_status), wc_get_order_status_name($new_status), $current_user_name);
-                    $order->add_order_note($note);
-                    $log_entries[] = sprintf('Order #%d: %s', $order_id, $note);
-                }
-            }
+		try {
+			// Check the input before changing anything: order notes are saved
+			// as soon as they are added.
+			if ( ! empty( $data['customer_id'] ) && ! get_userdata( intval( $data['customer_id'] ) ) ) {
+				throw new Exception( sprintf( 'There is no user with ID %d', intval( $data['customer_id'] ) ) );
+			}
 
-            // Process order total
-            if (!empty($data['order_total'])) {
-                $new_total = floatval($data['order_total']);
-                $current_total = floatval($order->get_total());
-                if (abs($current_total - $new_total) > 0.01) { // Check if the difference is more than 1 cent
-                    // Calculate the difference
-                    $difference = $new_total - $current_total;
+			// Process order status
+			if ( ! empty( $data['order_status'] ) ) {
+				// The form sends the status keys WooCommerce lists, with the wc- prefix.
+				$new_status = sanitize_key( $data['order_status'] );
+				$new_status = 'wc-' === substr( $new_status, 0, 3 ) ? substr( $new_status, 3 ) : $new_status;
+				if ( ! array_key_exists( 'wc-' . $new_status, wc_get_order_statuses() ) ) {
+					throw new Exception( sprintf( 'Unknown order status "%s"', $new_status ) );
+				}
+				if ( $order->get_status() !== $new_status ) {
+					$previous_status = $order->get_status();
+					$order->set_status( $new_status );
+					$note = sprintf( 'Order status changed from "%s" to "%s" by %s', wc_get_order_status_name( $previous_status ), wc_get_order_status_name( $new_status ), $current_user_name );
+					$order->add_order_note( $note );
+					$log_entries[] = sprintf( 'Order #%d: %s', $order_id, $note );
+				}
+			}
 
-                    // Add a fee to adjust the total
-                    $fee = new WC_Order_Item_Fee();
-                    $fee->set_name('Total Adjustment');
-                    $fee->set_amount($difference);
-                    $fee->set_total($difference);
-                    $fee->set_tax_status('none');
+			// Process order total
+			if ( ! empty( $data['order_total'] ) ) {
+				$new_total     = floatval( $data['order_total'] );
+				$current_total = floatval( $order->get_total() );
+				if ( abs( $current_total - $new_total ) > 0.01 ) { // Check if the difference is more than 1 cent
+					// Calculate the difference
+					$difference = $new_total - $current_total;
 
-                    $order->add_item($fee);
-                    $order->calculate_totals(false); // false to not recalculate taxes
+					// Add a fee to adjust the total
+					$fee = new WC_Order_Item_Fee();
+					$fee->set_name( 'Total Adjustment' );
+					$fee->set_amount( $difference );
+					$fee->set_total( $difference );
+					$fee->set_tax_status( 'none' );
 
-                    $note = sprintf('Order total changed from %.2f to %.2f by %s', $current_total, $new_total, $current_user_name);
-                    $order->add_order_note($note);
-                    $log_entries[] = sprintf('Order #%d: %s', $order_id, $note);
-                }
-            }
+					$order->add_item( $fee );
+					$order->calculate_totals( false ); // false to not recalculate taxes
 
-            // Process promo code
-            if (!empty($data['promo_code'])) {
-                $promo_code = sanitize_text_field($data['promo_code']);
-                $coupon = new WC_Coupon($promo_code);
-                if ($coupon->get_id()) {
-                    $result = $order->apply_coupon($coupon);
-                    if (!is_wp_error($result)) {
-                        $note = sprintf('Promo code "%s" applied by %s', $promo_code, $current_user_name);
-                        $order->add_order_note($note);
-                        $log_entries[] = sprintf('Order #%d: %s', $order_id, $note);
-                    }
-                }
-            }
+					$note = sprintf( 'Order total changed from %.2f to %.2f by %s', $current_total, $new_total, $current_user_name );
+					$order->add_order_note( $note );
+					$log_entries[] = sprintf( 'Order #%d: %s', $order_id, $note );
+				}
+			}
 
-            // Process customer note
-            if (!empty($data['customer_note'])) {
-                $note = sanitize_textarea_field($data['customer_note']);
-                $is_customer_note = isset($data['note_type']) && $data['note_type'] === 'customer';
-                if ($is_customer_note) {
-                    $note_type = 'Customer note';
-                    $order->add_order_note($note, 1, false); // 1 for customer note
-                    $log_entries[] = sprintf('Order #%d: Customer note added: "%s"', $order_id, $note);
-                } else {
-                    $note_type = 'Private note';
-                    $private_note = sprintf('%s (added by %s)', $note, $current_user_name);
-                    $order->add_order_note($private_note, 0, false); // 0 for private note
-                    $log_entries[] = sprintf('Order #%d: Private note added by %s: "%s"', $order_id, $current_user_name, $note);
-                }
-            }
+			// Process promo code
+			if ( ! empty( $data['promo_code'] ) ) {
+				$promo_code = sanitize_text_field( $data['promo_code'] );
+				$coupon     = new WC_Coupon( $promo_code );
+				if ( $coupon->get_id() ) {
+					$result = $order->apply_coupon( $coupon );
+					if ( ! is_wp_error( $result ) ) {
+						$note = sprintf( 'Promo code "%s" applied by %s', $promo_code, $current_user_name );
+						$order->add_order_note( $note );
+						$log_entries[] = sprintf( 'Order #%d: %s', $order_id, $note );
+					}
+				}
+			}
 
-            // Process customer ID
-            if (!empty($data['customer_id'])) {
-                $new_customer_id = intval($data['customer_id']);
-                $current_customer_id = $order->get_customer_id();
-                if ($current_customer_id !== $new_customer_id) {
-                    $order->set_customer_id($new_customer_id);
-                    $note = sprintf('Customer ID changed from %d to %d by %s', $current_customer_id, $new_customer_id, $current_user_name);
-                    $order->add_order_note($note);
-                    $log_entries[] = sprintf('Order #%d: %s', $order_id, $note);
-                }
-            }
+			// Process customer note
+			if ( ! empty( $data['customer_note'] ) ) {
+				$note             = sanitize_textarea_field( $data['customer_note'] );
+				$is_customer_note = isset( $data['note_type'] ) && $data['note_type'] === 'customer';
+				if ( $is_customer_note ) {
+					$note_type = 'Customer note';
+					$order->add_order_note( $note, 1, false ); // 1 for customer note
+					$log_entries[] = sprintf( 'Order #%d: Customer note added: "%s"', $order_id, $note );
+				} else {
+					$note_type    = 'Private note';
+					$private_note = sprintf( '%s (added by %s)', $note, $current_user_name );
+					$order->add_order_note( $private_note, 0, false ); // 0 for private note
+					$log_entries[] = sprintf( 'Order #%d: Private note added by %s: "%s"', $order_id, $current_user_name, $note );
+				}
+			}
 
-            // Process order date
-            if (!empty($data['order_datetime'])) {
-                // The date field holds the shop's local time; WooCommerce reads a
-                // date string without a time zone as local time.
-                $current_datetime = $order->get_date_created();
-                $previous = $current_datetime ? $current_datetime->date('Y-m-d H:i:s') : '';
-                $order->set_date_created(sanitize_text_field(str_replace('T', ' ', $data['order_datetime'])));
-                $new_datetime = $order->get_date_created();
-                if (!$current_datetime || $current_datetime->getTimestamp() !== $new_datetime->getTimestamp()) {
-                    $note = sprintf('Order date changed from %s to %s by %s', $previous, $new_datetime->date('Y-m-d H:i:s'), $current_user_name);
-                    $order->add_order_note($note);
-                    $log_entries[] = sprintf('Order #%d: %s', $order_id, $note);
-                }
-            }
+			// Process customer ID
+			if ( ! empty( $data['customer_id'] ) ) {
+				$new_customer_id     = intval( $data['customer_id'] );
+				$current_customer_id = $order->get_customer_id();
+				if ( $current_customer_id !== $new_customer_id ) {
+					$order->set_customer_id( $new_customer_id );
+					$note = sprintf( 'Customer ID changed from %d to %d by %s', $current_customer_id, $new_customer_id, $current_user_name );
+					$order->add_order_note( $note );
+					$log_entries[] = sprintf( 'Order #%d: %s', $order_id, $note );
+				}
+			}
 
-            // Process shipping changes
-            $shipping_log_entries = $this->process_shipping_changes($order, $data);
-            $log_entries = array_merge($log_entries, $shipping_log_entries);
+			// Process order date
+			if ( ! empty( $data['order_datetime'] ) ) {
+				// The date field holds the shop's local time; WooCommerce reads a
+				// date string without a time zone as local time.
+				$current_datetime = $order->get_date_created();
+				$previous         = $current_datetime ? $current_datetime->date( 'Y-m-d H:i:s' ) : '';
+				$order->set_date_created( sanitize_text_field( str_replace( 'T', ' ', $data['order_datetime'] ) ) );
+				$new_datetime = $order->get_date_created();
+				if ( ! $current_datetime || $current_datetime->getTimestamp() !== $new_datetime->getTimestamp() ) {
+					$note = sprintf( 'Order date changed from %s to %s by %s', $previous, $new_datetime->date( 'Y-m-d H:i:s' ), $current_user_name );
+					$order->add_order_note( $note );
+					$log_entries[] = sprintf( 'Order #%d: %s', $order_id, $note );
+				}
+			}
 
-            $order->save();
-        } catch (Exception $e) {
-            return ['error' => sprintf('Error processing order #%d: %s', $order_id, $e->getMessage())];
-        }
+			// Process shipping changes
+			$shipping_log_entries = $this->process_shipping_changes( $order, $data );
+			$log_entries          = array_merge( $log_entries, $shipping_log_entries );
 
-        return ['order_id' => $order_id, 'log_entries' => $log_entries];
-    }
+			$order->save();
+		} catch ( Exception $e ) {
+			return [ 'error' => sprintf( 'Error processing order #%d: %s', $order_id, $e->getMessage() ) ];
+		}
 
-    private function process_shipping_changes($order, $data)
-    {
-        $log_entries = [];
-        $current_user = wp_get_current_user();
-        $current_user_name = $current_user->display_name ? $current_user->display_name : $current_user->user_login;
+		return [
+			'order_id'    => $order_id,
+			'log_entries' => $log_entries,
+		];
+	}
 
-        // Update shipping method and price
-        if (!empty($data['shipping_method'])) {
-            $new_shipping_method_id = sanitize_text_field($data['shipping_method']);
-            $current_shipping_method = $order->get_shipping_method();
+	private function process_shipping_changes( $order, $data ) {
+		$log_entries       = [];
+		$current_user      = wp_get_current_user();
+		$current_user_name = $current_user->display_name ? $current_user->display_name : $current_user->user_login;
 
-            $shipping_methods = WC()->shipping()->get_shipping_methods();
-            $new_shipping_method_title = isset($shipping_methods[$new_shipping_method_id]) ? $shipping_methods[$new_shipping_method_id]->method_title : $new_shipping_method_id;
+		// Update shipping method and price
+		if ( ! empty( $data['shipping_method'] ) ) {
+			$new_shipping_method_id  = sanitize_text_field( $data['shipping_method'] );
+			$current_shipping_method = $order->get_shipping_method();
 
-            $new_shipping_price = isset($data['shipping_price']) ? floatval($data['shipping_price']) : 0;
+			$shipping_methods          = WC()->shipping()->get_shipping_methods();
+			$new_shipping_method_title = isset( $shipping_methods[ $new_shipping_method_id ] ) ? $shipping_methods[ $new_shipping_method_id ]->method_title : $new_shipping_method_id;
 
-            $shipping_items = $order->get_items('shipping');
-            $current_shipping_item = reset($shipping_items);
-            $current_shipping_price = $current_shipping_item ? $current_shipping_item->get_total() : 0;
+			$new_shipping_price = isset( $data['shipping_price'] ) ? floatval( $data['shipping_price'] ) : 0;
 
-            if ($current_shipping_method !== $new_shipping_method_title || abs($current_shipping_price - $new_shipping_price) > 0.01) {
-                // Remove current shipping
-                foreach ($shipping_items as $item_id => $shipping_item) {
-                    $order->remove_item($item_id);
-                }
+			$shipping_items         = $order->get_items( 'shipping' );
+			$current_shipping_item  = reset( $shipping_items );
+			$current_shipping_price = $current_shipping_item ? $current_shipping_item->get_total() : 0;
 
-                // Add new shipping
-                $shipping_item = new WC_Order_Item_Shipping();
-                $shipping_item->set_method_title($new_shipping_method_title);
-                $shipping_item->set_method_id($new_shipping_method_id);
-                $shipping_item->set_total($new_shipping_price);
-                $order->add_item($shipping_item);
+			if ( $current_shipping_method !== $new_shipping_method_title || abs( $current_shipping_price - $new_shipping_price ) > 0.01 ) {
+				// Remove current shipping
+				foreach ( $shipping_items as $item_id => $shipping_item ) {
+					$order->remove_item( $item_id );
+				}
 
-                $note = sprintf(
-                    'Shipping updated by %s. Method changed from "%s" to "%s". Price changed from %s to %s.',
-                    $current_user_name,
-                    $current_shipping_method,
-                    $new_shipping_method_title,
-                    wc_format_decimal($current_shipping_price, wc_get_price_decimals()),
-                    wc_format_decimal($new_shipping_price, wc_get_price_decimals())
-                );
-                $order->add_order_note($note);
-                $log_entries[] = sprintf('Order #%d: %s', $order->get_id(), $note);
+				// Add new shipping
+				$shipping_item = new WC_Order_Item_Shipping();
+				$shipping_item->set_method_title( $new_shipping_method_title );
+				$shipping_item->set_method_id( $new_shipping_method_id );
+				$shipping_item->set_total( $new_shipping_price );
+				$order->add_item( $shipping_item );
 
-                // Recalculate totals
-                $order->calculate_totals();
-            }
-        }
+				$note = sprintf(
+					'Shipping updated by %s. Method changed from "%s" to "%s". Price changed from %s to %s.',
+					$current_user_name,
+					$current_shipping_method,
+					$new_shipping_method_title,
+					wc_format_decimal( $current_shipping_price, wc_get_price_decimals() ),
+					wc_format_decimal( $new_shipping_price, wc_get_price_decimals() )
+				);
+				$order->add_order_note( $note );
+				$log_entries[] = sprintf( 'Order #%d: %s', $order->get_id(), $note );
 
-        // Update tracking number
-        if (!empty($data['tracking_number'])) {
-            $new_tracking_number = sanitize_text_field($data['tracking_number']);
-            $current_tracking_number = $order->get_meta('_tracking_number');
+				// Recalculate totals
+				$order->calculate_totals();
+			}
+		}
 
-            if ($current_tracking_number !== $new_tracking_number) {
-                $order->update_meta_data('_tracking_number', $new_tracking_number);
-                $note = sprintf('Tracking number updated from "%s" to "%s" by %s', $current_tracking_number, $new_tracking_number, $current_user_name);
-                $order->add_order_note($note);
-                $log_entries[] = sprintf('Order #%d: %s', $order->get_id(), $note);
-            }
-        }
+		// Update tracking number
+		if ( ! empty( $data['tracking_number'] ) ) {
+			$new_tracking_number     = sanitize_text_field( $data['tracking_number'] );
+			$current_tracking_number = $order->get_meta( '_tracking_number' );
 
-        return $log_entries;
-    }
+			if ( $current_tracking_number !== $new_tracking_number ) {
+				$order->update_meta_data( '_tracking_number', $new_tracking_number );
+				$note = sprintf( 'Tracking number updated from "%s" to "%s" by %s', $current_tracking_number, $new_tracking_number, $current_user_name );
+				$order->add_order_note( $note );
+				$log_entries[] = sprintf( 'Order #%d: %s', $order->get_id(), $note );
+			}
+		}
 
-    public function handle_update_single_order_ajax()
-    {
-        check_ajax_referer('bulk_order_editor_nonce', 'nonce');
-        if (!current_user_can('edit_shop_orders')) {
-            wp_send_json_error(['message' => 'You are not allowed to edit orders.'], 403);
-        }
+		return $log_entries;
+	}
 
-        if (isset($_POST['order_id'])) {
-            $data = wp_unslash($_POST);
-            $result = $this->process_single_order(absint($data['order_id']), $data);
-            if (isset($result['error'])) {
-                wp_send_json_error(['message' => $result['error']]);
-            } else {
-                wp_send_json_success(['log_entries' => $result['log_entries']]);
-            }
-        } else {
-            wp_send_json_error(['message' => 'Invalid order ID.']);
-        }
-    }
+	public function handle_update_single_order_ajax() {
+		check_ajax_referer( 'bulk_order_editor_nonce', 'nonce' );
+		if ( ! current_user_can( 'edit_shop_orders' ) ) {
+			wp_send_json_error( [ 'message' => 'You are not allowed to edit orders.' ], 403 );
+		}
+
+		if ( isset( $_POST['order_id'] ) ) {
+			$data   = wp_unslash( $_POST );
+			$result = $this->process_single_order( absint( $data['order_id'] ), $data );
+			if ( isset( $result['error'] ) ) {
+				wp_send_json_error( [ 'message' => $result['error'] ] );
+			} else {
+				wp_send_json_success( [ 'log_entries' => $result['log_entries'] ] );
+			}
+		} else {
+			wp_send_json_error( [ 'message' => 'Invalid order ID.' ] );
+		}
+	}
 }
